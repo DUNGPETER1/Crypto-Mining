@@ -1,0 +1,206 @@
+import { useState } from "react";
+import { useLocation } from "wouter";
+import { Eye, EyeOff, ArrowDownCircle, ArrowUpCircle, TrendingUp, Settings, History, CheckCircle, Clock, AlertCircle } from "lucide-react";
+import { useGetPortfolio, useGetInvestmentPlans, getGetPortfolioQueryKey } from "@workspace/api-client-react";
+import AppLayout from "@/components/layout/AppLayout";
+
+function formatMoney(n: number) {
+  return new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+}
+
+const CRYPTO_ASSETS = [
+  { symbol: "USDT", network: "Tron", price: "$1.00", change: "0.00%", changePos: false, amount: "0.00", usd: "$0.00", color: "#26a17b", letter: "₮" },
+  { symbol: "BTC", network: "Bitcoin", price: "$83,241.50", change: "+2.34%", changePos: true, amount: "0.00000000", usd: "$0.00", color: "#f7931a", letter: "₿" },
+];
+
+export default function Dashboard() {
+  const [hideBalance, setHideBalance] = useState(false);
+  const [, setLocation] = useLocation();
+  const { data: portfolio, isLoading } = useGetPortfolio();
+  const { data: plans } = useGetInvestmentPlans();
+
+  const balance = portfolio?.totalBalance ?? 0;
+  const earnings = portfolio?.totalEarnings ?? 0;
+
+  const quickActions = [
+    { label: "Deposit", icon: ArrowDownCircle, href: "/deposit", gold: false },
+    { label: "Withdraw", icon: ArrowUpCircle, href: "/withdraw", gold: false },
+    { label: "Invest", icon: TrendingUp, href: "/invest", gold: true },
+    { label: "Mining", icon: Settings, href: "/invest", gold: false },
+    { label: "History", icon: History, href: "/transactions", gold: false },
+  ];
+
+  return (
+    <AppLayout>
+      <div className="space-y-5">
+        {/* Wallet header */}
+        <div className="bg-gradient-to-br from-[#1a2a1a] via-[#0d1117] to-[#0a0f1e] rounded-2xl p-5 border border-[#1f2937]">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <p className="text-[#9ca3af] text-xs font-medium tracking-wide">Main Wallet · Home</p>
+            </div>
+            <button className="w-9 h-9 rounded-xl bg-[#1f2937] flex items-center justify-center text-[#9ca3af] hover:text-white transition-colors">
+              <Settings size={16} />
+            </button>
+          </div>
+
+          <div className="mb-1 flex items-center gap-3">
+            <h2 data-testid="balance-display" className="text-4xl font-extrabold text-white tracking-tight">
+              {hideBalance ? "••••••••" : `$${formatMoney(balance)}`}
+            </h2>
+            <button data-testid="btn-toggle-balance" onClick={() => setHideBalance(!hideBalance)} className="text-[#9ca3af] hover:text-white transition-colors mt-1">
+              {hideBalance ? <EyeOff size={20} /> : <Eye size={20} />}
+            </button>
+          </div>
+          <div className="flex items-center gap-2 text-sm mb-5">
+            <span className="text-[#9ca3af]">Account balance</span>
+            <span className="text-[#9ca3af]">·</span>
+            <span className="text-[#9ca3af]">All-time profit</span>
+            <span className="text-[#22c55e] font-semibold">${formatMoney(earnings)}</span>
+          </div>
+
+          {/* Quick actions */}
+          <div className="flex justify-between gap-2">
+            {quickActions.map(({ label, icon: Icon, href, gold }) => (
+              <button key={label} data-testid={`btn-action-${label.toLowerCase()}`}
+                onClick={() => setLocation(href)}
+                className="flex flex-col items-center gap-2 flex-1 group">
+                <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 ${gold ? "gold-gradient shadow-lg shadow-amber-500/20" : "bg-[#1a2235] border border-[#2d3748]"}`}>
+                  <Icon size={20} className={gold ? "text-[#0a0f1e]" : "text-white"} />
+                </div>
+                <span className="text-[#9ca3af] text-xs font-medium group-hover:text-white transition-colors">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Crypto assets */}
+        <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] overflow-hidden">
+          <div className="px-5 pt-4 pb-2">
+            <div className="flex items-center gap-3">
+              <button className="text-white font-bold text-base border-b-2 border-[#22c55e] pb-1">Crypto</button>
+            </div>
+          </div>
+          <div className="divide-y divide-[#1f2937]">
+            {CRYPTO_ASSETS.map((asset) => (
+              <div key={asset.symbol} className="flex items-center gap-3 px-5 py-3.5">
+                <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0" style={{ backgroundColor: asset.color }}>
+                  {asset.letter}
+                </div>
+                <div className="flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-white font-semibold text-sm">{asset.symbol}</span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold" style={{ backgroundColor: asset.color + "33", color: asset.color }}>{asset.network}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[#9ca3af] text-xs">{asset.price}</span>
+                    <span className={`text-xs font-medium ${asset.changePos ? "text-[#22c55e]" : "text-[#9ca3af]"}`}>{asset.change}</span>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-white font-semibold text-sm">{asset.amount}</p>
+                  <p className="text-[#9ca3af] text-xs">{asset.usd}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Mining plans */}
+        <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-5">
+          <div className="flex items-center gap-2 mb-1">
+            <span className="text-xl">💰</span>
+            <h3 className="text-white font-bold text-lg">Choose Your Mining Plan</h3>
+          </div>
+          <p className="text-[#9ca3af] text-sm mb-4">Tap a plan to deposit and start mining instantly. Your profit is paid out at the end of each 12-hour cycle.</p>
+          <button data-testid="btn-view-all-plans" onClick={() => setLocation("/invest")}
+            className="border border-[#f59e0b] text-[#f59e0b] px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-[#f59e0b]/10 transition-colors mb-4">
+            View all →
+          </button>
+
+          {plans && plans.length > 0 ? (
+            <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+              {plans.slice(0, 5).map((plan, i) => (
+                <div key={plan.id} data-testid={`plan-card-${plan.id}`}
+                  className="flex-shrink-0 w-48 bg-[#111827] rounded-2xl p-4 border border-[#1f2937]">
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[#9ca3af] text-xs font-bold uppercase tracking-wider">{plan.name.split(" ")[0]} Floor</p>
+                    {i === 0 && <span className="bg-[#22c55e]/20 text-[#22c55e] text-[10px] font-bold px-2 py-0.5 rounded uppercase">Starter</span>}
+                    {i === 1 && <span className="bg-[#3b82f6]/20 text-[#3b82f6] text-[10px] font-bold px-2 py-0.5 rounded uppercase">Popular</span>}
+                  </div>
+                  <p className="text-white font-bold text-sm mb-1">Antminer S{i + 9}</p>
+                  <div className="flex items-center gap-2 mb-3">
+                    <span className="text-[#9ca3af] text-sm">${plan.minAmount}</span>
+                    <span className="text-[#9ca3af]">→</span>
+                    <span className="text-[#22c55e] font-bold text-sm">${plan.maxAmount}</span>
+                  </div>
+                  <button data-testid={`btn-activate-plan-${plan.id}`}
+                    onClick={() => setLocation("/invest")}
+                    className="w-full gold-gradient text-[#0a0f1e] font-bold py-2.5 rounded-xl text-xs hover:opacity-90 transition-opacity">
+                    Activate & Deposit
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[#6b7280] text-sm">No plans available</p>
+          )}
+        </div>
+
+        {/* Stats grid */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">Total Balance</p>
+            <p data-testid="stat-balance" className="text-white font-bold text-xl">${formatMoney(balance)}</p>
+            <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><CheckCircle size={12} /> Active Account</p>
+          </div>
+          <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">Total Invested</p>
+            <p data-testid="stat-invested" className="text-white font-bold text-xl">${formatMoney(portfolio?.totalInvested ?? 0)}</p>
+            <p className="text-[#9ca3af] text-xs mt-1">{portfolio?.activeInvestments ?? 0} active</p>
+          </div>
+          <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">Pending Requests</p>
+            <p data-testid="stat-pending" className="text-white font-bold text-xl">{portfolio?.pendingTransactions ?? 0}</p>
+            {(portfolio?.pendingTransactions ?? 0) > 0
+              ? <p className="text-[#ef4444] text-xs mt-1 flex items-center gap-1"><Clock size={12} /> Awaiting approval</p>
+              : <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><CheckCircle size={12} /> All clear</p>
+            }
+          </div>
+          <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">BTC Price</p>
+            <p className="text-[#f59e0b] font-bold text-xl">$83,241.50</p>
+            <p className="text-[#22c55e] text-xs mt-1">+2.34% today</p>
+          </div>
+        </div>
+
+        {/* Bitcoin Returns banner */}
+        <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <h3 className="text-white font-bold text-lg mb-1">Bitcoin Mining Returns</h3>
+              <p className="text-[#9ca3af] text-sm mb-3">Your investment is backed by real Antminer S9 hardware generating daily BTC Rewards.</p>
+              <div className="flex items-center gap-2">
+                <AlertCircle size={14} className="text-[#f59e0b]" />
+                <span className="text-[#f59e0b] font-bold text-lg">$83,241.50</span>
+              </div>
+            </div>
+            {/* Mini chart visual */}
+            <div className="flex-shrink-0 ml-4">
+              <svg width="80" height="60" viewBox="0 0 80 60" className="opacity-70">
+                <defs>
+                  <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#22c55e" stopOpacity="0.6" />
+                    <stop offset="100%" stopColor="#22c55e" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+                <polyline points="0,55 10,45 20,40 30,35 40,25 50,30 60,15 70,20 80,5" fill="none" stroke="#22c55e" strokeWidth="2" />
+                <polygon points="0,55 0,55 10,45 20,40 30,35 40,25 50,30 60,15 70,20 80,5 80,60 0,60" fill="url(#chartGrad)" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </AppLayout>
+  );
+}

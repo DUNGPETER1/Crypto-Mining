@@ -129,7 +129,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   );
 
   return (
-    <div className="min-h-screen bg-[#080d18] flex">
+    <div className="min-h-screen bg-[#080d18] flex w-full overflow-x-hidden">
 
       {/* ── Desktop sidebar ── */}
       <aside className="hidden md:flex flex-col w-56 bg-[#0d1117] border-r border-[#1f2937] fixed inset-y-0 left-0 z-30">
@@ -147,10 +147,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
       )}
 
       {/* ── Main content area ── */}
-      <div className="flex-1 md:ml-56 flex flex-col min-h-screen">
+      <div className="flex-1 md:ml-56 flex flex-col min-h-screen w-full overflow-x-hidden">
 
         {/* Mobile top bar */}
-        <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-[#0d1117]/95 backdrop-blur border-b border-[#1f2937]">
+        <header className="md:hidden sticky top-0 z-20 flex items-center justify-between px-4 py-3 bg-[#0d1117]/95 backdrop-blur border-b border-[#1f2937] w-full">
           <div className="flex items-center gap-2">
             <img src="/logo.svg" alt="" className="w-6 h-6" />
             <span className="text-white font-bold text-sm tracking-wide">Crypto Mining</span>
@@ -164,7 +164,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </header>
 
         {/* Page content — extra bottom padding on mobile so bottom nav doesn't overlap */}
-        <main className="flex-1 p-4 md:p-6 max-w-5xl w-full mx-auto pb-24 md:pb-6">
+        <main className="flex-1 p-4 md:p-6 w-full max-w-5xl mx-auto pb-24 md:pb-6 overflow-x-hidden">
           {children}
         </main>
 

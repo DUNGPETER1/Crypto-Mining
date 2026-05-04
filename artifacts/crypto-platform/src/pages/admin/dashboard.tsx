@@ -43,7 +43,7 @@ export default function AdminDashboard() {
         </div>
 
         {/* Stats grid */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 w-full">
           {statCards.map(({ label, value, icon: Icon, color, format }) => (
             <div key={label} data-testid={`stat-${label.toLowerCase().replace(/\s+/g,'-')}`}
               className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">

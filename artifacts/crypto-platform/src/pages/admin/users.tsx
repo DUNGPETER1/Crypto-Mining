@@ -85,7 +85,7 @@ export default function AdminUsers() {
                 {expanded === user.id && (
                   <div className="border-t border-[#1f2937] px-4 py-4 space-y-4">
                     {/* Stats */}
-                    <div className="grid grid-cols-3 gap-3">
+                    <div className="grid grid-cols-3 gap-2 w-full">
                       <div className="bg-[#111827] rounded-xl p-3 text-center">
                         <p className="text-[#9ca3af] text-xs mb-1">Balance</p>
                         <p className="text-white font-bold text-sm">${formatMoney(user.balance)}</p>

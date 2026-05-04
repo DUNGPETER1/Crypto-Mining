@@ -43,7 +43,7 @@ export default function Dashboard() {
 
   return (
     <AppLayout>
-      <div className="space-y-5">
+      <div className="space-y-5 w-full max-w-full">
         {/* Wallet header */}
         <div className="bg-gradient-to-br from-[#1a2a1a] via-[#0d1117] to-[#0a0f1e] rounded-2xl p-5 border border-[#1f2937]">
           <div className="flex items-center justify-between mb-4">
@@ -140,29 +140,31 @@ export default function Dashboard() {
           </button>
 
           {plans.length > 0 ? (
-            <div className="flex gap-3 overflow-x-auto pb-2" style={{ scrollbarWidth: "none" }}>
-              {plans.slice(0, 5).map((plan, i) => {
+            <div className="grid grid-cols-2 gap-3">
+              {plans.slice(0, 4).map((plan, i) => {
                 const floor = FLOOR_LABELS[i] || `${i+1}TH`;
                 const miner = planTab === "daily" ? (MINERS_DAILY[i] || "Antminer S9") : (MINERS_WEEKLY[i] || "Antminer S9");
                 return (
                   <div key={plan.id} data-testid={`dash-plan-card-${plan.id}`}
-                    className="flex-shrink-0 w-52 bg-[#111827] rounded-2xl p-4 border border-[#1f2937]">
-                    <div className="flex items-center justify-between mb-2">
-                      <p className="text-[#9ca3af] text-[10px] font-bold uppercase tracking-wider">{floor} FLOOR</p>
+                    className="bg-[#111827] rounded-2xl p-3 border border-[#1f2937] w-full min-w-0">
+                    <div className="flex items-center justify-between mb-2 flex-wrap gap-1">
+                      <p className="text-[#9ca3af] text-[10px] font-bold uppercase tracking-wider">{floor} FLR</p>
                       {i === 0 && <span className="bg-[#22c55e]/20 text-[#22c55e] text-[10px] font-bold px-1.5 py-0.5 rounded">STARTER</span>}
-                      {i === 1 && <span className="bg-[#3b82f6]/20 text-[#3b82f6] text-[10px] font-bold px-1.5 py-0.5 rounded">POPULAR</span>}
+                      {i === 1 && <span className="bg-[#3b82f6]/20 text-[#3b82f6] text-[10px] font-bold px-1.5 py-0.5 rounded">HOT</span>}
                     </div>
-                    <p className="text-white font-bold text-sm mb-1">{miner}</p>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[#9ca3af] text-sm font-medium">${formatMoney(plan.minAmount)}</span>
-                      <span className="text-[#9ca3af] text-xs">→</span>
-                      <span className="text-[#22c55e] font-bold text-sm">${formatMoney(plan.maxAmount)}</span>
+                    <p className="text-white font-semibold text-xs mb-2 truncate">{miner}</p>
+                    <div className="bg-[#0d1117] rounded-lg px-2 py-1.5 mb-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[#9ca3af] text-xs">${formatMoney(plan.minAmount)}</span>
+                        <span className="text-[#9ca3af] text-[10px]">→</span>
+                        <span className="text-[#22c55e] font-bold text-xs">${formatMoney(plan.maxAmount)}</span>
+                      </div>
+                      <p className="text-[#6b7280] text-[10px] mt-0.5 text-center">{plan.durationDays === 1 ? "24h cycle" : "7-day cycle"}</p>
                     </div>
-                    <p className="text-[#6b7280] text-[10px] mb-3">{plan.durationDays === 1 ? "24h cycle" : "7-day cycle"}</p>
                     <button data-testid={`btn-activate-plan-${plan.id}`}
                       onClick={() => setLocation("/invest")}
-                      className="w-full gold-gradient text-[#0a0f1e] font-bold py-2.5 rounded-xl text-xs hover:opacity-90 transition-opacity">
-                      Activate & Deposit
+                      className="w-full gold-gradient text-[#0a0f1e] font-bold py-2 rounded-xl text-xs hover:opacity-90 transition-opacity">
+                      Activate
                     </button>
                   </div>
                 );

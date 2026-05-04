@@ -156,11 +156,11 @@ export default function AdminPlans() {
 
         {/* Plans list */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 w-full">
             {[1,2,3,4].map(i => <div key={i} className="bg-[#0d1117] rounded-2xl border border-[#1f2937] h-40 animate-pulse" />)}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 w-full">
             {plans?.map((plan) => (
               <div key={plan.id} data-testid={`plan-row-${plan.id}`}
                 className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">

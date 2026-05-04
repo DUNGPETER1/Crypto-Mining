@@ -116,7 +116,7 @@ export default function InvestPage() {
 
   return (
     <AppLayout>
-      <div className="space-y-5">
+      <div className="space-y-5 w-full max-w-full">
         {/* Header */}
         <div>
           <h1 className="text-white text-2xl font-bold">Mining Plans</h1>
@@ -165,13 +165,13 @@ export default function InvestPage() {
 
         {/* Plan cards */}
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 w-full">
             {[1,2,3,4].map(i => <div key={i} className="bg-[#0d1117] rounded-2xl border border-[#1f2937] h-56 animate-pulse" />)}
           </div>
         ) : plans.length === 0 ? (
           <div className="text-center py-12 text-[#6b7280]">No plans available</div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 w-full">
             {plans.map((plan, i) => {
               const badge = badges[i] || badges[0];
               const miner = miners[i] || "Antminer S9";

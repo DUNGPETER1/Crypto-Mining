@@ -1,0 +1,96 @@
+import { useState } from "react";
+import { Home, Wallet, List, Settings } from "lucide-react";
+
+const pages = {
+  dashboard: "Dashboard",
+  wallet: "Wallet",
+  transactions: "Transactions",
+  settings: "Settings",
+};
+
+export default function App() {
+  const [active, setActive] = useState("dashboard");
+
+  return (
+    <div className="h-screen w-screen overflow-x-hidden flex flex-col bg-gray-100">
+      {/* Header */}
+      <header className="bg-white shadow p-4 text-lg font-semibold">
+        {pages[active]}
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-y-auto p-4">
+        {active === "dashboard" && <Dashboard />}
+        {active === "wallet" && <WalletPage />}
+        {active === "transactions" && <Transactions />}
+        {active === "settings" && <SettingsPage />}
+      </main>
+
+      {/* Bottom Navigation */}
+      <nav className="bg-white shadow-inner p-2 flex justify-around">
+        <NavItem icon={<Home size={20} />} label="Home" active={active === "dashboard"} onClick={() => setActive("dashboard")} />
+        <NavItem icon={<Wallet size={20} />} label="Wallet" active={active === "wallet"} onClick={() => setActive("wallet")} />
+        <NavItem icon={<List size={20} />} label="Txns" active={active === "transactions"} onClick={() => setActive("transactions")} />
+        <NavItem icon={<Settings size={20} />} label="Settings" active={active === "settings"} onClick={() => setActive("settings")} />
+      </nav>
+    </div>
+  );
+}
+
+function NavItem({ icon, label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`flex flex-col items-center text-sm ${active ? "text-blue-600" : "text-gray-500"}`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
+
+function Dashboard() {
+  return (
+    <div className="space-y-4">
+      <div className="bg-white p-4 rounded-2xl shadow">
+        <p className="text-gray-500">Total Balance</p>
+        <h2 className="text-2xl font-bold">$12,500</h2>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <button className="bg-blue-500 text-white p-4 rounded-2xl">Deposit</button>
+        <button className="bg-red-500 text-white p-4 rounded-2xl">Withdraw</button>
+      </div>
+    </div>
+  );
+}
+
+function WalletPage() {
+  return (
+    <div className="bg-white p-4 rounded-2xl shadow">
+      <h3 className="font-semibold mb-2">Wallet Details</h3>
+      <p>Account Balance: $12,500</p>
+    </div>
+  );
+}
+
+function Transactions() {
+  return (
+    <div className="space-y-2">
+      {[1, 2, 3].map((item) => (
+        <div key={item} className="bg-white p-3 rounded-xl shadow flex justify-between">
+          <span>Transaction {item}</span>
+          <span>$100</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function SettingsPage() {
+  return (
+    <div className="bg-white p-4 rounded-2xl shadow">
+      <p>Settings Page</p>
+    </div>
+  );
+}

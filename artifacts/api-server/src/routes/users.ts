@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { getAuth } from "@clerk/express";
+import { getAuth, clerkClient } from "@clerk/express";
 import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { GetMeResponse, SyncUserResponse } from "@workspace/api-zod";
@@ -45,10 +45,17 @@ router.get("/users/me", requireAuth, async (req: any, res) => {
 
 router.post("/users/me/sync", requireAuth, async (req: any, res) => {
   try {
-    const auth = getAuth(req);
     const clerkId = req.clerkUserId;
-    const email = (auth as any)?.sessionClaims?.email || clerkId + "@crypto.local";
-    const username = (auth as any)?.sessionClaims?.username || email.split("@")[0];
+
+    // Fetch real user data from Clerk
+    const clerkUser = await clerkClient.users.getUser(clerkId);
+    const email =
+      clerkUser.emailAddresses?.[0]?.emailAddress ||
+      clerkId + "@crypto.local";
+    const username =
+      clerkUser.username ||
+      clerkUser.firstName ||
+      email.split("@")[0];
 
     const existing = await db.select().from(usersTable).where(eq(usersTable.clerkId, clerkId)).limit(1);
 

@@ -34,6 +34,10 @@ export default function AdminDashboard() {
     { label: "Platform Earnings", value: stats?.totalPlatformEarnings ?? 0, icon: TrendingUp, color: "#22c55e", format: "money" },
   ];
 
+  const pendingDeposits = stats?.pendingDeposits ?? 0;
+  const pendingWithdrawals = stats?.pendingWithdrawals ?? 0;
+  const totalPending = pendingDeposits + pendingWithdrawals;
+
   return (
     <AppLayout>
       <div className="space-y-6">
@@ -41,6 +45,26 @@ export default function AdminDashboard() {
           <h1 className="text-white text-2xl font-bold">Admin Dashboard</h1>
           <p className="text-[#9ca3af] text-sm mt-1">Platform overview and pending approvals</p>
         </div>
+
+        {/* Pending notification alert */}
+        {totalPending > 0 && (
+          <div className="bg-[#f59e0b]/10 border border-[#f59e0b]/40 rounded-2xl p-4 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-[#f59e0b]/20 flex items-center justify-center flex-shrink-0">
+              <AlertCircle size={18} className="text-[#f59e0b]" />
+            </div>
+            <div className="flex-1">
+              <p className="text-[#f59e0b] font-bold text-sm">Action Required</p>
+              <p className="text-[#9ca3af] text-xs mt-0.5">
+                <span className="text-white font-semibold">{totalPending} transaction{totalPending > 1 ? "s" : ""}</span> waiting for your approval
+                {pendingDeposits > 0 && ` · ${pendingDeposits} deposit${pendingDeposits > 1 ? "s" : ""}`}
+                {pendingWithdrawals > 0 && ` · ${pendingWithdrawals} withdrawal${pendingWithdrawals > 1 ? "s" : ""}`}
+              </p>
+            </div>
+            <span className="bg-[#f59e0b] text-[#0a0f1e] text-xs font-extrabold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0">
+              {totalPending}
+            </span>
+          </div>
+        )}
 
         {/* Stats grid */}
         <div className="grid grid-cols-2 gap-3 w-full">

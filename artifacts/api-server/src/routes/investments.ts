@@ -40,7 +40,42 @@ router.get("/investments/portfolio", requireAuth, async (req: any, res) => {
       res.status(404).json({ error: "User not found" });
       return;
     }
-    const user = users[0];
+    let user = users[0];
+
+    // ── Auto-complete investments whose endDate has passed ──────────────────
+    const now = new Date();
+    const dueInvestments = await db
+      .select()
+      .from(investmentsTable)
+      .where(and(eq(investmentsTable.userId, user.id), eq(investmentsTable.status, "active")));
+
+    const completed = dueInvestments.filter(inv => new Date(inv.endDate) <= now);
+    if (completed.length > 0) {
+      let balanceDelta = 0;
+      let earningsDelta = 0;
+      let investedDelta = 0;
+      for (const inv of completed) {
+        const profit = parseFloat(inv.expectedReturn) - parseFloat(inv.amount);
+        balanceDelta += parseFloat(inv.expectedReturn);
+        earningsDelta += profit;
+        investedDelta += parseFloat(inv.amount);
+        await db
+          .update(investmentsTable)
+          .set({ status: "completed" })
+          .where(eq(investmentsTable.id, inv.id));
+      }
+      const [updated] = await db
+        .update(usersTable)
+        .set({
+          balance: (parseFloat(user.balance) + balanceDelta).toString(),
+          totalEarnings: (parseFloat(user.totalEarnings) + earningsDelta).toString(),
+          totalInvested: Math.max(0, parseFloat(user.totalInvested) - investedDelta).toString(),
+        })
+        .where(eq(usersTable.id, user.id))
+        .returning();
+      user = updated;
+    }
+    // ───────────────────────────────────────────────────────────────────────
 
     const activeInvestments = await db
       .select()

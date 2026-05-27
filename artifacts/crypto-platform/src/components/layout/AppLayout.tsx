@@ -3,10 +3,10 @@ import { useUser, useClerk } from "@clerk/react";
 import {
   LayoutDashboard, TrendingUp, ArrowDownCircle, ArrowUpCircle,
   History, Shield, Users, CreditCard, Settings, LogOut,
-  Wallet, Home, List,
+  Wallet, Home, List, Bell,
 } from "lucide-react";
 import { useState } from "react";
-import { useGetMe } from "@workspace/api-client-react";
+import { useGetMe, useGetAdminStats } from "@workspace/api-client-react";
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -52,6 +52,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { data: dbUser } = useGetMe();
 
   const isAdmin = dbUser?.role === "admin";
+  const { data: adminStats } = useGetAdminStats({ query: { enabled: isAdmin, queryKey: ["admin-stats-layout"] } });
+  const pendingCount = isAdmin ? ((adminStats?.pendingDeposits ?? 0) + (adminStats?.pendingWithdrawals ?? 0)) : 0;
+
   const bottomTabs = isAdmin ? bottomNavAdmin : bottomNavMember;
 
   const SidebarContent = () => (
@@ -90,12 +93,18 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <p className="text-[#6b7280] text-xs uppercase tracking-widest font-semibold px-3 py-2 mt-3">Admin</p>
             {adminNav.map(({ href, label, icon: Icon }) => {
               const active = location === href;
+              const showBadge = (href === "/admin/transactions" || href === "/admin") && pendingCount > 0;
               return (
                 <Link key={href} href={href} onClick={() => setSidebarOpen(false)}>
                   <div data-testid={`nav-admin-${label.toLowerCase().replace(/\s+/g, '-')}`}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all ${active ? "bg-[#f59e0b]/15 text-[#f59e0b]" : "text-[#9ca3af] hover:bg-[#1f2937] hover:text-white"}`}>
                     <Icon size={17} />
-                    <span className="text-sm font-medium">{label}</span>
+                    <span className="text-sm font-medium flex-1">{label}</span>
+                    {showBadge && (
+                      <span className="bg-[#ef4444] text-white text-[10px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center">
+                        {pendingCount > 9 ? "9+" : pendingCount}
+                      </span>
+                    )}
                   </div>
                 </Link>
               );
@@ -178,6 +187,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             {bottomTabs.map(({ href, label, icon: Icon }) => {
               const active = location === href ||
                 (href === "/admin" && location.startsWith("/admin/") === false && location.startsWith("/admin"));
+              const showPendingBadge = href === "/admin" && pendingCount > 0;
               return (
                 <Link key={href} href={href} className="flex-1">
                   <div data-testid={`bottom-nav-${label.toLowerCase()}`}
@@ -186,6 +196,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
                       <Icon size={19} strokeWidth={active ? 2.5 : 1.8} />
                       {active && (
                         <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#f59e0b]" />
+                      )}
+                      {showPendingBadge && (
+                        <span className="absolute -top-1 -right-1 bg-[#ef4444] text-white text-[8px] font-extrabold min-w-[14px] h-[14px] rounded-full flex items-center justify-center px-0.5">
+                          {pendingCount > 9 ? "9+" : pendingCount}
+                        </span>
                       )}
                     </div>
                     <span className={`text-[10px] font-semibold tracking-wide ${active ? "text-[#f59e0b]" : ""}`}>{label}</span>

@@ -107,16 +107,19 @@ export default function AppLayout({ children }: AppLayoutProps) {
       {/* User / sign out */}
       <div className="p-3 border-t border-[#1f2937]">
         <div className="flex items-center gap-3 px-3 py-2 mb-1">
-          <div className="w-8 h-8 rounded-full bg-[#f59e0b]/20 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full bg-[#f59e0b]/20 flex items-center justify-center flex-shrink-0">
             <span className="text-[#f59e0b] text-xs font-bold">
-              {user?.username?.[0]?.toUpperCase() || user?.emailAddresses?.[0]?.emailAddress?.[0]?.toUpperCase() || "U"}
+              {(user?.firstName?.[0] || user?.username?.[0] || user?.emailAddresses?.[0]?.emailAddress?.[0] || "U").toUpperCase()}
             </span>
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-white text-xs font-semibold truncate">
-              {user?.username || user?.emailAddresses?.[0]?.emailAddress}
+              {user?.firstName && user?.lastName
+                ? `${user.firstName} ${user.lastName}`
+                : user?.firstName || dbUser?.username || user?.username || "User"}
             </p>
-            {isAdmin && <p className="text-[#f59e0b] text-[10px] font-medium">Admin</p>}
+            <p className="text-[#6b7280] text-[10px] truncate">{user?.emailAddresses?.[0]?.emailAddress}</p>
+            {isAdmin && <p className="text-[#f59e0b] text-[10px] font-medium">⚡ Admin</p>}
           </div>
         </div>
         <button data-testid="btn-signout" onClick={() => signOut()}
@@ -174,7 +177,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           <div className="flex items-stretch h-16">
             {bottomTabs.map(({ href, label, icon: Icon }) => {
               const active = location === href ||
-                (href === "/admin" && location.startsWith("/admin") && href !== "/admin/users" && href !== "/admin/transactions" && href !== "/admin/plans");
+                (href === "/admin" && location.startsWith("/admin/") === false && location.startsWith("/admin"));
               return (
                 <Link key={href} href={href} className="flex-1">
                   <div data-testid={`bottom-nav-${label.toLowerCase()}`}

@@ -32,7 +32,7 @@ export default function AdminTransactions() {
   const [typeFilter, setTypeFilter] = useState<"all" | "deposit" | "withdrawal">("all");
 
   const handleAction = (txId: number, status: "approved" | "rejected") => {
-    updateTx.mutate({ params: { transactionId: txId }, data: { status } }, {
+    updateTx.mutate({ transactionId: txId, data: { status } }, {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: getGetAdminTransactionsQueryKey() });
         qc.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });

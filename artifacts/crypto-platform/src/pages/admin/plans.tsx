@@ -68,7 +68,7 @@ export default function AdminPlans() {
     };
 
     if (editId) {
-      updatePlan.mutate({ params: { planId: editId }, data }, {
+      updatePlan.mutate({ planId: editId, data }, {
         onSuccess: () => { invalidate(); resetForm(); },
         onError: () => setError("Failed to update plan"),
       });
@@ -82,7 +82,7 @@ export default function AdminPlans() {
 
   const handleDelete = (planId: number) => {
     if (!confirm("Delete this mining plan?")) return;
-    deletePlan.mutate({ params: { planId } }, {
+    deletePlan.mutate({ planId }, {
       onSuccess: () => invalidate(),
     });
   };

@@ -22,7 +22,7 @@ export default function AdminUsers() {
   const toggle = (id: number) => setExpanded(expanded === id ? null : id);
 
   const handleUpdate = (userId: number, updates: Record<string, any>) => {
-    updateUser.mutate({ params: { userId }, data: updates }, {
+    updateUser.mutate({ userId, data: updates }, {
       onSuccess: () => qc.invalidateQueries({ queryKey: getGetAdminUsersQueryKey() }),
     });
   };

@@ -53,15 +53,21 @@ router.post("/users/me/sync", requireAuth, async (req: any, res) => {
       clerkUser.emailAddresses?.[0]?.emailAddress ||
       clerkId + "@crypto.local";
     const username =
-      clerkUser.username ||
-      clerkUser.firstName ||
-      email.split("@")[0];
+      (clerkUser.firstName && clerkUser.lastName
+        ? `${clerkUser.firstName} ${clerkUser.lastName}`
+        : clerkUser.firstName || clerkUser.username || email.split("@")[0]);
 
     const existing = await db.select().from(usersTable).where(eq(usersTable.clerkId, clerkId)).limit(1);
 
     let user;
     if (existing.length) {
-      user = existing[0];
+      // Update name/email from Clerk but NEVER overwrite role or balance
+      const [updated] = await db
+        .update(usersTable)
+        .set({ username, email })
+        .where(eq(usersTable.clerkId, clerkId))
+        .returning();
+      user = updated;
     } else {
       const inserted = await db.insert(usersTable).values({
         clerkId,

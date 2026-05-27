@@ -16,6 +16,7 @@ import AdminDashboard from "@/pages/admin/dashboard";
 import AdminUsers from "@/pages/admin/users";
 import AdminTransactions from "@/pages/admin/transactions";
 import AdminPlans from "@/pages/admin/plans";
+import RecoverPage from "@/pages/recover";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30000 } },
@@ -91,7 +92,7 @@ function UserSyncer() {
   useEffect(() => {
     if (isSignedIn && !synced.current && !syncUser.isPending) {
       synced.current = true;
-      syncUser.mutate({ data: {} as any });
+      syncUser.mutate();
     }
     if (!isSignedIn) {
       synced.current = false;
@@ -148,6 +149,12 @@ function SignInPage() {
           </div>
         </div>
         <SignIn routing="path" path={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`} />
+        <div className="text-center mt-4">
+          <button onClick={() => window.location.href = `${basePath}/recover`}
+            className="text-[#9ca3af] text-sm hover:text-[#f59e0b] transition-colors">
+            Forgot password? Recover account →
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -233,6 +240,7 @@ function AppRouter() {
       <Route path="/admin/users"><ProtectedRoute component={AdminUsers} /></Route>
       <Route path="/admin/transactions"><ProtectedRoute component={AdminTransactions} /></Route>
       <Route path="/admin/plans"><ProtectedRoute component={AdminPlans} /></Route>
+      <Route path="/recover" component={RecoverPage} />
       <Route component={NotFound} />
     </Switch>
   );

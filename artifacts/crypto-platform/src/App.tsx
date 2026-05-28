@@ -5,6 +5,7 @@ import { shadcn } from "@clerk/themes";
 import { Switch, Route, useLocation, Router as WouterRouter, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
+import { Toaster as SonnerToaster } from "sonner";
 import { useSyncUser } from "@workspace/api-client-react";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
@@ -17,6 +18,7 @@ import AdminUsers from "@/pages/admin/users";
 import AdminTransactions from "@/pages/admin/transactions";
 import AdminPlans from "@/pages/admin/plans";
 import RecoverPage from "@/pages/recover";
+import ProfilePage from "@/pages/profile";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 30000 } },
@@ -240,6 +242,7 @@ function AppRouter() {
       <Route path="/admin/users"><ProtectedRoute component={AdminUsers} /></Route>
       <Route path="/admin/transactions"><ProtectedRoute component={AdminTransactions} /></Route>
       <Route path="/admin/plans"><ProtectedRoute component={AdminPlans} /></Route>
+      <Route path="/profile"><ProtectedRoute component={ProfilePage} /></Route>
       <Route path="/recover" component={RecoverPage} />
       <Route component={NotFound} />
     </Switch>
@@ -267,6 +270,7 @@ function ClerkProviderWithRoutes() {
         <UserSyncer />
         <AppRouter />
         <Toaster />
+        <SonnerToaster theme="dark" position="top-center" richColors closeButton />
       </QueryClientProvider>
     </ClerkProvider>
   );

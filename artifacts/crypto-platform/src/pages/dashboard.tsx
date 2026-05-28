@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
-import { Eye, EyeOff, ArrowDownCircle, ArrowUpCircle, TrendingUp, Settings, History, CheckCircle, Clock, AlertCircle, Cpu, Zap } from "lucide-react";
+import { Eye, EyeOff, ArrowDownCircle, ArrowUpCircle, TrendingUp, Settings, History, CheckCircle, Clock, AlertCircle, Cpu, Zap, RefreshCw } from "lucide-react";
 import { useGetPortfolio, useGetInvestmentPlans, useGetMyInvestments } from "@workspace/api-client-react";
+import { useTranslation } from "react-i18next";
 import AppLayout from "@/components/layout/AppLayout";
+import { useLivePrices } from "@/hooks/useLivePrices";
 
 function formatMoney(n: number) {
   return new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
@@ -42,20 +44,17 @@ function useLiveMiningEarnings(investments: { amount: number; expectedReturn: nu
   return liveEarnings;
 }
 
-const CRYPTO_ASSETS = [
-  { symbol: "USDT", network: "Tron", price: "$1.00", change: "0.00%", changePos: false, color: "#26a17b", letter: "₮" },
-  { symbol: "BTC", network: "Bitcoin", price: "$83,241.50", change: "+2.34%", changePos: true, color: "#f7931a", letter: "₿" },
-];
-
 type PlanTab = "daily" | "weekly";
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const [hideBalance, setHideBalance] = useState(false);
   const [, setLocation] = useLocation();
   const [planTab, setPlanTab] = useState<PlanTab>("daily");
   const { data: portfolio } = useGetPortfolio();
   const { data: allPlans } = useGetInvestmentPlans();
   const { data: myInvestments } = useGetMyInvestments();
+  const { prices, lastUpdated } = useLivePrices();
 
   const balance = portfolio?.totalBalance ?? 0;
   const earnings = portfolio?.totalEarnings ?? 0;
@@ -71,16 +70,33 @@ export default function Dashboard() {
   const plans = planTab === "daily" ? dailyPlans : weeklyPlans;
 
   const quickActions = [
-    { label: "Deposit", icon: ArrowDownCircle, href: "/deposit", gold: false },
-    { label: "Withdraw", icon: ArrowUpCircle, href: "/withdraw", gold: false },
-    { label: "Invest", icon: TrendingUp, href: "/invest", gold: true },
-    { label: "Mining", icon: Settings, href: "/invest", gold: false },
-    { label: "History", icon: History, href: "/transactions", gold: false },
+    { label: t("common_deposit"), icon: ArrowDownCircle, href: "/deposit", gold: false },
+    { label: t("nav_withdraw"),   icon: ArrowUpCircle,   href: "/withdraw", gold: false },
+    { label: t("nav_invest"),     icon: TrendingUp,      href: "/invest",   gold: true  },
+    { label: "Mining",            icon: Settings,        href: "/invest",   gold: false },
+    { label: t("nav_history"),    icon: History,         href: "/transactions", gold: false },
   ];
 
   const FLOOR_LABELS = ["1ST","2ND","3RD","4TH","5TH","6TH"];
   const MINERS_DAILY  = ["Antminer S9","Antminer S17","Antminer S19","Antminer S19 Pro","Antminer S19 XP","Antminer S21"];
   const MINERS_WEEKLY = ["Antminer S9","Antminer S17","Antminer S19","Antminer S19 Pro","Antminer S19 XP"];
+
+  const cryptoAssets = [
+    {
+      symbol: "USDT", network: "Tron",
+      price: `$${formatMoney(prices.usdt.usd)}`,
+      change: `${prices.usdt.usd_24h_change >= 0 ? "+" : ""}${prices.usdt.usd_24h_change.toFixed(2)}%`,
+      changePos: prices.usdt.usd_24h_change >= 0,
+      color: "#26a17b", letter: "₮",
+    },
+    {
+      symbol: "BTC", network: "Bitcoin",
+      price: `$${formatMoney(prices.btc.usd)}`,
+      change: `${prices.btc.usd_24h_change >= 0 ? "+" : ""}${prices.btc.usd_24h_change.toFixed(2)}%`,
+      changePos: prices.btc.usd_24h_change >= 0,
+      color: "#f7931a", letter: "₿",
+    },
+  ];
 
   return (
     <AppLayout>
@@ -88,7 +104,7 @@ export default function Dashboard() {
         {/* Wallet header */}
         <div className="bg-gradient-to-br from-[#1a2a1a] via-[#0d1117] to-[#0a0f1e] rounded-2xl p-5 border border-[#1f2937]">
           <div className="flex items-center justify-between mb-4">
-            <p className="text-[#9ca3af] text-xs font-medium tracking-wide">Main Wallet · Home</p>
+            <p className="text-[#9ca3af] text-xs font-medium tracking-wide">{t("dash_wallet")} · Home</p>
             <button className="w-9 h-9 rounded-xl bg-[#1f2937] flex items-center justify-center text-[#9ca3af] hover:text-white transition-colors">
               <Settings size={16} />
             </button>
@@ -102,10 +118,10 @@ export default function Dashboard() {
               {hideBalance ? <EyeOff size={20} /> : <Eye size={20} />}
             </button>
           </div>
-          <div className="flex items-center gap-2 text-sm mb-5">
-            <span className="text-[#9ca3af]">Account balance</span>
+          <div className="flex items-center gap-2 text-sm mb-5 flex-wrap">
+            <span className="text-[#9ca3af]">{t("dash_account_balance")}</span>
             <span className="text-[#9ca3af]">·</span>
-            <span className="text-[#9ca3af]">All-time profit</span>
+            <span className="text-[#9ca3af]">{t("dash_alltime_profit")}</span>
             <span className="text-[#22c55e] font-semibold">${formatMoney(earnings)}</span>
           </div>
 
@@ -117,16 +133,15 @@ export default function Dashboard() {
                 <div className={`w-12 h-12 rounded-full flex items-center justify-center transition-transform group-hover:scale-105 ${gold ? "gold-gradient shadow-lg shadow-amber-500/20" : "bg-[#1a2235] border border-[#2d3748]"}`}>
                   <Icon size={20} className={gold ? "text-[#0a0f1e]" : "text-white"} />
                 </div>
-                <span className="text-[#9ca3af] text-xs font-medium group-hover:text-white transition-colors">{label}</span>
+                <span className="text-[#9ca3af] text-xs font-medium group-hover:text-white transition-colors text-center leading-tight">{label}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* ── Live Mining Earnings Widget ─────────────────────────────────── */}
+        {/* ── Live Mining Earnings Widget ─────────────────────────────── */}
         {activeInvestments.length > 0 && (
           <div className="bg-gradient-to-br from-[#0f2a10] via-[#0d1117] to-[#0a0f1e] rounded-2xl border border-[#22c55e]/30 p-5 relative overflow-hidden">
-            {/* Animated glow */}
             <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-[#22c55e]/5 blur-2xl" />
             <div className="absolute bottom-0 left-0 w-20 h-20 rounded-full bg-[#f59e0b]/5 blur-xl" />
 
@@ -135,22 +150,21 @@ export default function Dashboard() {
                 <span className="w-2 h-2 rounded-full bg-[#22c55e] animate-pulse" />
                 <Cpu size={15} className="text-[#22c55e]" />
               </div>
-              <p className="text-[#22c55e] text-xs font-bold uppercase tracking-wider">Live Mining — {activeInvestments.length} active</p>
+              <p className="text-[#22c55e] text-xs font-bold uppercase tracking-wider">{t("dash_live_mining")} — {activeInvestments.length} {t("dash_active")}</p>
             </div>
 
             <div className="mb-4">
-              <p className="text-[#9ca3af] text-xs mb-1">Profit generated so far</p>
+              <p className="text-[#9ca3af] text-xs mb-1">{t("dash_profit_so_far")}</p>
               <p className="text-[#22c55e] font-extrabold text-3xl tracking-tight tabular-nums">
                 +${formatMoney(liveEarnings)}
               </p>
               <div className="flex items-center gap-3 mt-1 text-xs text-[#6b7280]">
-                <span>${formatMoney(totalLocked)} locked</span>
+                <span>${formatMoney(totalLocked)} {t("dash_locked")}</span>
                 <span>·</span>
-                <span>Total expected: <span className="text-[#22c55e] font-semibold">${formatMoney(totalExpected - totalLocked)}</span> profit</span>
+                <span>{t("dash_total_expected")}: <span className="text-[#22c55e] font-semibold">${formatMoney(totalExpected - totalLocked)}</span> {t("dash_profit")}</span>
               </div>
             </div>
 
-            {/* Per-investment progress bars */}
             <div className="space-y-2">
               {activeInvestments.slice(0, 3).map(inv => {
                 const start = new Date(inv.startDate).getTime();
@@ -172,19 +186,24 @@ export default function Dashboard() {
 
             <button onClick={() => setLocation("/invest")}
               className="mt-4 w-full py-2.5 rounded-xl border border-[#22c55e]/30 text-[#22c55e] text-sm font-semibold hover:bg-[#22c55e]/10 transition-colors">
-              View Mining Details →
+              {t("dash_view_details")}
             </button>
           </div>
         )}
-        {/* ─────────────────────────────────────────────────────────────────── */}
 
-        {/* Crypto assets */}
+        {/* Live Crypto Prices */}
         <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] overflow-hidden">
-          <div className="px-5 pt-4 pb-2">
-            <button className="text-white font-bold text-base border-b-2 border-[#22c55e] pb-1">Crypto</button>
+          <div className="px-5 pt-4 pb-2 flex items-center justify-between">
+            <button className="text-white font-bold text-base border-b-2 border-[#22c55e] pb-1">{t("dash_crypto")}</button>
+            {lastUpdated && (
+              <div className="flex items-center gap-1 text-[10px] text-[#6b7280]">
+                <RefreshCw size={9} className="text-[#22c55e]" />
+                <span className="text-[#22c55e]">Live</span>
+              </div>
+            )}
           </div>
           <div className="divide-y divide-[#1f2937]">
-            {CRYPTO_ASSETS.map((asset) => (
+            {cryptoAssets.map((asset) => (
               <div key={asset.symbol} className="flex items-center gap-3 px-5 py-3.5">
                 <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0" style={{ backgroundColor: asset.color }}>
                   {asset.letter}
@@ -196,7 +215,7 @@ export default function Dashboard() {
                   </div>
                   <div className="flex items-center gap-2 mt-0.5">
                     <span className="text-[#9ca3af] text-xs">{asset.price}</span>
-                    <span className={`text-xs font-medium ${asset.changePos ? "text-[#22c55e]" : "text-[#9ca3af]"}`}>{asset.change}</span>
+                    <span className={`text-xs font-medium ${asset.changePos ? "text-[#22c55e]" : "text-[#ef4444]"}`}>{asset.change}</span>
                   </div>
                 </div>
                 <div className="text-right">
@@ -212,27 +231,24 @@ export default function Dashboard() {
         <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-5">
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xl">💰</span>
-            <h3 className="text-white font-bold text-lg">Choose Your Mining Plan</h3>
+            <h3 className="text-white font-bold text-lg">{t("dash_plans_title")}</h3>
           </div>
-          <p className="text-[#9ca3af] text-sm mb-4">
-            Tap a plan to deposit and start mining instantly. Your profit is paid out at the end of each {planTab === "daily" ? "24-hour" : "7-day"} cycle.
-          </p>
+          <p className="text-[#9ca3af] text-sm mb-4">{t("dash_plans_sub")}</p>
 
-          {/* Tab switcher */}
           <div className="flex bg-[#111827] border border-[#1f2937] rounded-xl p-1 gap-1 mb-4 w-fit">
             <button data-testid="dash-tab-daily" onClick={() => setPlanTab("daily")}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${planTab === "daily" ? "gold-gradient text-[#0a0f1e]" : "text-[#9ca3af] hover:text-white"}`}>
-              ⚡ 24-Hour
+              ⚡ {t("common_24h")}
             </button>
             <button data-testid="dash-tab-weekly" onClick={() => setPlanTab("weekly")}
               className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${planTab === "weekly" ? "gold-gradient text-[#0a0f1e]" : "text-[#9ca3af] hover:text-white"}`}>
-              📅 Weekly
+              📅 {t("common_weekly")}
             </button>
           </div>
 
           <button data-testid="btn-view-all-plans" onClick={() => setLocation("/invest")}
             className="border border-[#f59e0b] text-[#f59e0b] px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-[#f59e0b]/10 transition-colors mb-4">
-            View all →
+            {t("dash_view_all")}
           </button>
 
           {plans.length > 0 ? (
@@ -256,49 +272,48 @@ export default function Dashboard() {
                         <span className="text-[#9ca3af] text-[10px]">→</span>
                         <span className="text-[#22c55e] font-bold text-xs">${formatMoney(plan.maxAmount)}</span>
                       </div>
-                      <p className="text-[#6b7280] text-[10px] mt-0.5 text-center">{plan.durationDays === 1 ? "24h" : "7-day"} cycle</p>
+                      <p className="text-[#6b7280] text-[10px] mt-0.5 text-center">{plan.durationDays === 1 ? t("inv_24h_cycle") : t("inv_7d_cycle")}</p>
                     </div>
-                    <button
-                      className="w-full gold-gradient text-[#0a0f1e] font-bold py-2 rounded-xl text-xs hover:opacity-90 transition-opacity">
-                      Activate
+                    <button className="w-full gold-gradient text-[#0a0f1e] font-bold py-2 rounded-xl text-xs hover:opacity-90 transition-opacity">
+                      {t("dash_activate")}
                     </button>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="text-[#6b7280] text-sm">No plans available</p>
+            <p className="text-[#6b7280] text-sm">{t("inv_no_plans")}</p>
           )}
         </div>
 
         {/* Stats grid */}
         <div className="grid grid-cols-2 gap-3 w-full">
           <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
-            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">Total Balance</p>
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">{t("dash_total_balance")}</p>
             <p data-testid="stat-balance" className="text-white font-bold text-xl">${formatMoney(balance)}</p>
-            <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><CheckCircle size={12} /> Active Account</p>
+            <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><CheckCircle size={12} /> {t("dash_active_account")}</p>
           </div>
           <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
-            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">Total Invested</p>
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">{t("dash_total_invested")}</p>
             <p data-testid="stat-invested" className="text-white font-bold text-xl">${formatMoney(portfolio?.totalInvested ?? 0)}</p>
-            <p className="text-[#9ca3af] text-xs mt-1">{portfolio?.activeInvestments ?? 0} active</p>
+            <p className="text-[#9ca3af] text-xs mt-1">{portfolio?.activeInvestments ?? 0} {t("dash_active")}</p>
           </div>
           <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
-            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">Pending Requests</p>
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">{t("dash_pending")}</p>
             <p data-testid="stat-pending" className="text-white font-bold text-xl">{portfolio?.pendingTransactions ?? 0}</p>
             {(portfolio?.pendingTransactions ?? 0) > 0
-              ? <p className="text-[#ef4444] text-xs mt-1 flex items-center gap-1"><Clock size={12} /> Awaiting approval</p>
-              : <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><CheckCircle size={12} /> All clear</p>
+              ? <p className="text-[#ef4444] text-xs mt-1 flex items-center gap-1"><Clock size={12} /> {t("common_awaiting")}</p>
+              : <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><CheckCircle size={12} /> {t("common_all_clear")}</p>
             }
           </div>
           <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-4">
-            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">Live Mining</p>
+            <p className="text-[#6b7280] text-xs uppercase tracking-wider font-semibold mb-2">{t("dash_live_mining")}</p>
             <p className="text-[#22c55e] font-bold text-xl">
               {activeInvestments.length > 0 ? `+$${formatMoney(liveEarnings)}` : "$0.00"}
             </p>
             {activeInvestments.length > 0
-              ? <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><Zap size={12} className="animate-pulse" /> Mining active</p>
-              : <p className="text-[#6b7280] text-xs mt-1">No active plans</p>
+              ? <p className="text-[#22c55e] text-xs mt-1 flex items-center gap-1"><Zap size={12} className="animate-pulse" /> {t("dash_mining_active")}</p>
+              : <p className="text-[#6b7280] text-xs mt-1">{t("dash_no_active")}</p>
             }
           </div>
         </div>
@@ -307,11 +322,14 @@ export default function Dashboard() {
         <div className="bg-[#0d1117] rounded-2xl border border-[#1f2937] p-5">
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <h3 className="text-white font-bold text-lg mb-1">Bitcoin Mining Returns</h3>
-              <p className="text-[#9ca3af] text-sm mb-3">Your investment is backed by real Antminer S9 hardware generating daily BTC Rewards.</p>
+              <h3 className="text-white font-bold text-lg mb-1">{t("dash_btc_title")}</h3>
+              <p className="text-[#9ca3af] text-sm mb-3">{t("dash_btc_desc")}</p>
               <div className="flex items-center gap-2">
                 <AlertCircle size={14} className="text-[#f59e0b]" />
-                <span className="text-[#f59e0b] font-bold text-lg">$83,241.50</span>
+                <span className="text-[#f59e0b] font-bold text-lg">${formatMoney(prices.btc.usd)}</span>
+                <span className={`text-xs font-semibold ${prices.btc.usd_24h_change >= 0 ? "text-[#22c55e]" : "text-[#ef4444]"}`}>
+                  {prices.btc.usd_24h_change >= 0 ? "+" : ""}{prices.btc.usd_24h_change.toFixed(2)}%
+                </span>
               </div>
             </div>
             <div className="flex-shrink-0 ml-4">

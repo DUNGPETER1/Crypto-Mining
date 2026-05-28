@@ -3,48 +3,19 @@ import { useUser, useClerk } from "@clerk/react";
 import {
   LayoutDashboard, TrendingUp, ArrowDownCircle, ArrowUpCircle,
   History, Shield, Users, CreditCard, Settings, LogOut,
-  Wallet, Home, List, Bell,
+  Wallet, Home, List, UserCircle,
 } from "lucide-react";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useGetMe, useGetAdminStats } from "@workspace/api-client-react";
+import LanguagePicker from "@/i18n/LanguagePicker";
 
 interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const memberNav = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/invest", label: "Mining Plans", icon: TrendingUp },
-  { href: "/deposit", label: "Deposit", icon: ArrowDownCircle },
-  { href: "/withdraw", label: "Withdraw", icon: ArrowUpCircle },
-  { href: "/transactions", label: "History", icon: History },
-];
-
-const adminNav = [
-  { href: "/admin", label: "Admin Overview", icon: Shield },
-  { href: "/admin/users", label: "Manage Users", icon: Users },
-  { href: "/admin/transactions", label: "Transactions", icon: CreditCard },
-  { href: "/admin/plans", label: "Mining Plans", icon: Settings },
-];
-
-// Bottom nav tabs (mobile) — 5 items max
-const bottomNavMember = [
-  { href: "/dashboard", label: "Home", icon: Home },
-  { href: "/invest", label: "Invest", icon: TrendingUp },
-  { href: "/deposit", label: "Deposit", icon: ArrowDownCircle },
-  { href: "/transactions", label: "History", icon: List },
-  { href: "/withdraw", label: "Wallet", icon: Wallet },
-];
-
-const bottomNavAdmin = [
-  { href: "/dashboard", label: "Home", icon: Home },
-  { href: "/invest", label: "Invest", icon: TrendingUp },
-  { href: "/admin", label: "Admin", icon: Shield },
-  { href: "/transactions", label: "History", icon: List },
-  { href: "/admin/users", label: "Users", icon: Users },
-];
-
 export default function AppLayout({ children }: AppLayoutProps) {
+  const { t } = useTranslation();
   const [location] = useLocation();
   const { user } = useUser();
   const { signOut } = useClerk();
@@ -54,6 +25,38 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const isAdmin = dbUser?.role === "admin";
   const { data: adminStats } = useGetAdminStats({ query: { enabled: isAdmin, queryKey: ["admin-stats-layout"] } });
   const pendingCount = isAdmin ? ((adminStats?.pendingDeposits ?? 0) + (adminStats?.pendingWithdrawals ?? 0)) : 0;
+
+  const memberNav = [
+    { href: "/dashboard",    label: t("nav_dashboard"), icon: LayoutDashboard },
+    { href: "/invest",       label: t("nav_invest"),    icon: TrendingUp },
+    { href: "/deposit",      label: t("nav_deposit"),   icon: ArrowDownCircle },
+    { href: "/withdraw",     label: t("nav_withdraw"),  icon: ArrowUpCircle },
+    { href: "/transactions", label: t("nav_history"),   icon: History },
+    { href: "/profile",      label: t("nav_profile"),   icon: UserCircle },
+  ];
+
+  const adminNav = [
+    { href: "/admin",              label: t("nav_admin"),       icon: Shield },
+    { href: "/admin/users",        label: t("nav_admin_users"), icon: Users },
+    { href: "/admin/transactions", label: t("nav_admin_txs"),   icon: CreditCard },
+    { href: "/admin/plans",        label: t("nav_admin_plans"), icon: Settings },
+  ];
+
+  const bottomNavMember = [
+    { href: "/dashboard",    label: t("nav_dashboard"), icon: Home },
+    { href: "/invest",       label: t("nav_invest"),    icon: TrendingUp },
+    { href: "/deposit",      label: t("nav_deposit"),   icon: ArrowDownCircle },
+    { href: "/transactions", label: t("nav_history"),   icon: List },
+    { href: "/withdraw",     label: t("nav_withdraw"),  icon: Wallet },
+  ];
+
+  const bottomNavAdmin = [
+    { href: "/dashboard",    label: t("nav_dashboard"), icon: Home },
+    { href: "/invest",       label: t("nav_invest"),    icon: TrendingUp },
+    { href: "/admin",        label: "Admin",            icon: Shield },
+    { href: "/transactions", label: t("nav_history"),   icon: List },
+    { href: "/admin/users",  label: t("nav_admin_users").split(" ")[0], icon: Users },
+  ];
 
   const bottomTabs = isAdmin ? bottomNavAdmin : bottomNavMember;
 
@@ -74,12 +77,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* Nav items */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        <p className="text-[#6b7280] text-xs uppercase tracking-widest font-semibold px-3 py-2">Member</p>
+        <p className="text-[#6b7280] text-xs uppercase tracking-widest font-semibold px-3 py-2">{t("nav_member")}</p>
         {memberNav.map(({ href, label, icon: Icon }) => {
           const active = location === href;
           return (
             <Link key={href} href={href} onClick={() => setSidebarOpen(false)}>
-              <div data-testid={`nav-${label.toLowerCase().replace(/\s+/g, '-')}`}
+              <div data-testid={`nav-${href.replace("/", "").replace("/", "-")}`}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all ${active ? "bg-[#f59e0b]/15 text-[#f59e0b]" : "text-[#9ca3af] hover:bg-[#1f2937] hover:text-white"}`}>
                 <Icon size={17} />
                 <span className="text-sm font-medium">{label}</span>
@@ -90,13 +93,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
         {isAdmin && (
           <>
-            <p className="text-[#6b7280] text-xs uppercase tracking-widest font-semibold px-3 py-2 mt-3">Admin</p>
+            <p className="text-[#6b7280] text-xs uppercase tracking-widest font-semibold px-3 py-2 mt-3">{t("nav_admin_section")}</p>
             {adminNav.map(({ href, label, icon: Icon }) => {
               const active = location === href;
               const showBadge = (href === "/admin/transactions" || href === "/admin") && pendingCount > 0;
               return (
                 <Link key={href} href={href} onClick={() => setSidebarOpen(false)}>
-                  <div data-testid={`nav-admin-${label.toLowerCase().replace(/\s+/g, '-')}`}
+                  <div data-testid={`nav-admin-${href.replace("/admin/", "").replace("/admin", "dashboard")}`}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all ${active ? "bg-[#f59e0b]/15 text-[#f59e0b]" : "text-[#9ca3af] hover:bg-[#1f2937] hover:text-white"}`}>
                     <Icon size={17} />
                     <span className="text-sm font-medium flex-1">{label}</span>
@@ -113,9 +116,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
         )}
       </nav>
 
-      {/* User / sign out */}
-      <div className="p-3 border-t border-[#1f2937]">
-        <div className="flex items-center gap-3 px-3 py-2 mb-1">
+      {/* Language picker + User / sign out */}
+      <div className="p-3 border-t border-[#1f2937] space-y-1">
+        <LanguagePicker />
+        <div className="flex items-center gap-3 px-3 py-2">
           <div className="w-8 h-8 rounded-full bg-[#f59e0b]/20 flex items-center justify-center flex-shrink-0">
             <span className="text-[#f59e0b] text-xs font-bold">
               {(user?.firstName?.[0] || user?.username?.[0] || user?.emailAddresses?.[0]?.emailAddress?.[0] || "U").toUpperCase()}
@@ -134,7 +138,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         <button data-testid="btn-signout" onClick={() => signOut()}
           className="flex items-center gap-2 px-3 py-2 w-full text-[#9ca3af] hover:text-[#ef4444] hover:bg-[#1f2937] rounded-xl transition-all text-sm">
           <LogOut size={15} />
-          Sign Out
+          {t("nav_signout")}
         </button>
       </div>
     </>
@@ -175,7 +179,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </button>
         </header>
 
-        {/* Page content — extra bottom padding on mobile so bottom nav doesn't overlap */}
+        {/* Page content */}
         <main className="flex-1 p-4 md:p-6 w-full max-w-5xl mx-auto pb-24 md:pb-6 overflow-x-hidden">
           {children}
         </main>
@@ -190,7 +194,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
               const showPendingBadge = href === "/admin" && pendingCount > 0;
               return (
                 <Link key={href} href={href} className="flex-1">
-                  <div data-testid={`bottom-nav-${label.toLowerCase()}`}
+                  <div data-testid={`bottom-nav-${href.replace("/", "").replace("/", "-")}`}
                     className={`flex flex-col items-center justify-center gap-1 h-full transition-all ${active ? "text-[#f59e0b]" : "text-[#6b7280] hover:text-[#9ca3af]"}`}>
                     <div className={`relative flex items-center justify-center w-10 h-7 rounded-xl transition-all ${active ? "bg-[#f59e0b]/15" : ""}`}>
                       <Icon size={19} strokeWidth={active ? 2.5 : 1.8} />
@@ -203,7 +207,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         </span>
                       )}
                     </div>
-                    <span className={`text-[10px] font-semibold tracking-wide ${active ? "text-[#f59e0b]" : ""}`}>{label}</span>
+                    <span className={`text-[10px] font-semibold tracking-wide truncate max-w-[56px] ${active ? "text-[#f59e0b]" : ""}`}>{label}</span>
                   </div>
                 </Link>
               );
